@@ -8,9 +8,9 @@
   "d1_databases": [{ "binding": "DB", "database_name": "amazing-mail-db", "database_id": "d298c8b5-517d-47aa-9d78-78978e5f1aa7" }],
   "vars": {
     "ACCOUNTS_ISSUER": "https://atdev-accounts.cristopheriguaran-7.workers.dev",
-    "OIDC_CLIENT_ID": "",
+    "OIDC_CLIENT_ID": "amazing-mail",
     "OIDC_REDIRECT_URI": "https://amazing-mail.cristopheriguaran-7.workers.dev/",
-    "MAIL_DOMAIN": "mail.atdev.local"
+    "MAIL_DOMAIN": "amazing.local"
   },
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }
