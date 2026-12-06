@@ -1,29 +1,42 @@
 # Amazing Mail — AtDev
 
-Amazing Mail is the AtDev email service foundation. It is designed around AtDev Accounts identity and mailboxes hosted under a domain controlled by AtDev.
+Amazing Mail is AtDev's independent webmail application, authenticated through AtDev Accounts.
 
-## Components
+## Cloudflare architecture
 
-- `app/server.py`: FastAPI mailbox API plus an SMTP ingress listener.
-- `schema.sql`: PostgreSQL mailboxes, messages, and outbound queue.
-- `web/`: responsive webmail interface.
+- **Runtime:** Python Workers + FastAPI (ASGI).
+- **Database:** dedicated Cloudflare D1 database, separate from Amazing Search.
+- **Frontend:** Workers Static Assets served by the same Worker.
+- **Identity:** AtDev Accounts OIDC using Authorization Code + PKCE in the browser.
 
-## Run locally
+The dedicated D1 database is `amazing-mail-db`. Its schema is in `schema.sql`.
 
-1. Create a PostgreSQL database and set `DATABASE_URL`.
-2. Set `MAIL_DOMAIN` to a domain you control (for local testing, use a reserved test domain).
-3. Install dependencies: `pip install -r requirements.txt`.
-4. Start: `uvicorn app.server:app --host 0.0.0.0 --port 8080`.
-5. SMTP ingress listens on `SMTP_HOST:SMTP_PORT` (defaults to 0.0.0.0:2525).
+## Develop and deploy
 
-Required configuration: `DATABASE_URL`, `MAIL_DOMAIN`. Optional: `ACCOUNTS_ISSUER`, `ALLOWED_ORIGINS`, `SMTP_HOST`, `SMTP_PORT`.
+Requires Python 3.13+, Node.js, and uv.
 
-## Important deployment requirements
+```bash
+uv sync --group dev
+uv run pywrangler dev
+uv run pywrangler deploy
+```
 
-Do not expose the development SMTP listener directly to the public Internet. Before accepting real mail, configure TLS/STARTTLS, port 25 ingress, MX and A/AAAA records, SPF, DKIM, DMARC, reverse DNS, rate limits, spam/abuse controls, message-size limits, backups, and monitoring. Verify domain ownership and deliverability first.
+Cloudflare configuration is in `wrangler.jsonc`. The production Worker URL is expected to be:
 
-The current API validates bearer tokens through AtDev Accounts userinfo and provisions a mailbox from the account's preferred username. The browser now implements Authorization Code + PKCE (S256). Configure `OIDC_CLIENT_ID` and `OIDC_REDIRECT_URI` in the service environment. Register that exact redirect URI on a **public** AtDev Accounts OAuth client with scopes `openid profile email`, and add the deployed Amazing Mail origin to AtDev Accounts `ALLOWED_ORIGINS` so the browser can reach the token endpoint. Never put client secrets in browser code.
+`https://amazing-mail.cristopheriguaran-7.workers.dev`
 
-## Current milestone / limitations
+## AtDev Accounts
 
-Mailbox provisioning, inbox listing, message reading, SMTP inbound storage, and an authenticated outbound queue API are implemented. **Outbound delivery is not implemented yet**: queued messages are stored but are not sent to recipient MX servers. IMAP, attachments, search, spam filtering, TLS SMTP, and production DNS/deliverability setup are also pending. Do not advertise this as production-ready email until those pieces are complete.
+Set `OIDC_CLIENT_ID` to the public OAuth client registered in AtDev Accounts and retain the exact callback URI in `OIDC_REDIRECT_URI`. Register:
+
+`https://amazing-mail.cristopheriguaran-7.workers.dev/`
+
+Allow that exact origin in AtDev Accounts CORS. Scopes requested are `openid profile email`. Never put a client secret in browser code.
+
+Until OAuth client registration is completed, the login button reports that configuration is missing.
+
+## Mail transport limitations
+
+The Worker provides authenticated mailbox provisioning, inbox listing, message reading, and an outbound queue. **It does not yet send messages to external mail servers or receive public SMTP mail.** Cloudflare Workers handle HTTP requests; the traditional SMTP listener from the earlier prototype has been removed from the Worker runtime. A public email domain with MX records and a dedicated mail transport are still required before addresses can exchange mail with Gmail, Outlook, or other providers.
+
+The current `mail.atdev.local` mailbox suffix is an internal placeholder, not a publicly deliverable email domain. The outbound queue stores messages but does not deliver them. Do not advertise this as a production email provider yet.
