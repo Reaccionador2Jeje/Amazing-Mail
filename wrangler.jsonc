@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "amazing-mail",
+  "main": "cloudflare_worker.py",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["python_workers"],
+  "assets": { "directory": "./web/", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "amazing-mail-db", "database_id": "d298c8b5-517d-47aa-9d78-78978e5f1aa7" }],
+  "vars": {
+    "ACCOUNTS_ISSUER": "https://atdev-accounts.cristopheriguaran-7.workers.dev",
+    "OIDC_CLIENT_ID": "",
+    "OIDC_REDIRECT_URI": "https://amazing-mail.cristopheriguaran-7.workers.dev/",
+    "MAIL_DOMAIN": "mail.atdev.local"
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}
