@@ -11,7 +11,7 @@ from app.d1 import first, rows, run
 DEFAULT_ISSUER = "https://atdev-accounts.cristopheriguaran-7.workers.dev"
 DEFAULT_MAIL_DOMAIN = "amazing.local"
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-ADDRESS_RE = re.compile(r"^[a-z0-9._+-]{1,64}@[a-z0-9.-]+\\.[a-z]{2,63}$")
+ADDRESS_RE = re.compile(r"^[a-z0-9._+-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}$")
 
 def setting(request: Request, name: str, default: str = "") -> str:
     env=request.scope.get("env")
@@ -42,7 +42,7 @@ async def identity(request: Request):
     if not subject or not username or not re.fullmatch(r"[a-z0-9._-]{1,64}",username):
         raise HTTPException(403,"account_missing_mail_username")
     domain=setting(request,"MAIL_DOMAIN",DEFAULT_MAIL_DOMAIN).lower()
-    if not re.fullmatch(r"[a-z0-9.-]+\\.[a-z]{2,63}",domain):
+    if not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,63}",domain):
         raise HTTPException(503,"invalid_mail_domain_configuration")
     address=f"{username}@{domain}"
     existing=await first(request,"SELECT id,address,display_name FROM mailboxes WHERE account_sub=?",str(subject))
