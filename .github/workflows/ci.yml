@@ -5,14 +5,21 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 36ba7fa76174619f470aa7b384e8e6e7
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --group dev
       - run: uv run python -m compileall -q app cloudflare_worker.py
       - run: uv run python -c "from app.server import app; print(app.title)"
       - run: uv run python -c "import json; json.load(open('wrangler.jsonc')); print('Worker manifest OK')"
       - run: uv run python -c "import sqlite3; c=sqlite3.connect(':memory:'); c.executescript(open('schema.sql').read()); print('D1 schema syntax OK')"
+      - name: Build Cloudflare Worker without deploying
+        run: uv run pywrangler deploy --dry-run
