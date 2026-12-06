@@ -22,7 +22,7 @@ Required configuration: `DATABASE_URL`, `MAIL_DOMAIN`. Optional: `ACCOUNTS_ISSUE
 
 Do not expose the development SMTP listener directly to the public Internet. Before accepting real mail, configure TLS/STARTTLS, port 25 ingress, MX and A/AAAA records, SPF, DKIM, DMARC, reverse DNS, rate limits, spam/abuse controls, message-size limits, backups, and monitoring. Verify domain ownership and deliverability first.
 
-The current API validates bearer tokens through AtDev Accounts userinfo and provisions a mailbox from the account's preferred username. Full browser OAuth sign-in still requires registering Amazing Mail as a public OIDC client with an exact callback URL and implementing the PKCE callback. Never put client secrets in browser code.
+The current API validates bearer tokens through AtDev Accounts userinfo and provisions a mailbox from the account's preferred username. The browser now implements Authorization Code + PKCE (S256). Configure `OIDC_CLIENT_ID` and `OIDC_REDIRECT_URI` in the service environment. Register that exact redirect URI on a **public** AtDev Accounts OAuth client with scopes `openid profile email`, and add the deployed Amazing Mail origin to AtDev Accounts `ALLOWED_ORIGINS` so the browser can reach the token endpoint. Never put client secrets in browser code.
 
 ## Current milestone / limitations
 
