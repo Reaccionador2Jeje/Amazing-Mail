@@ -1,42 +1,35 @@
 # Amazing Mail — AtDev
 
-Amazing Mail is AtDev's independent webmail application, authenticated through AtDev Accounts.
+Amazing Mail is AtDev's own mail system. It is not a Gmail, Hotmail, or Outlook account. Users authenticate with AtDev Accounts, while their mailbox and messages belong to Amazing Mail.
 
-## Cloudflare architecture
+## Native Amazing Mail addresses
 
-- **Runtime:** Python Workers + FastAPI (ASGI).
-- **Database:** dedicated Cloudflare D1 database, separate from Amazing Search.
-- **Frontend:** Workers Static Assets served by the same Worker.
-- **Identity:** AtDev Accounts OIDC using Authorization Code + PKCE in the browser.
+Every AtDev account with a valid username automatically receives a mailbox in this internal namespace:
 
-The dedicated D1 database is `amazing-mail-db`. Its schema is in `schema.sql`.
+`username@amazing.local`
 
-## Develop and deploy
+The `.local` suffix is intentionally private to the AtDev development environment. It is **not a public Internet email domain** and cannot receive mail from Gmail, Outlook, or other external providers.
 
-Requires Python 3.13+, Node.js, and uv.
+## Current capabilities
 
-```bash
-uv sync --group dev
-uv run pywrangler dev
-uv run pywrangler deploy
-```
+- Automatic mailbox provisioning from AtDev Accounts.
+- Independent inbox and sent folders.
+- Internal message delivery between existing Amazing Mail mailboxes.
+- Automatic contact creation when two mailboxes exchange a message.
+- Cloudflare D1 storage, isolated from Amazing Search.
+- Cloudflare Python Worker + FastAPI and static frontend.
+- OAuth Authorization Code + PKCE.
 
-Cloudflare configuration is in `wrangler.jsonc`. The production Worker URL is expected to be:
+## Deploy
+
+The Worker is configured in `wrangler.jsonc` and deployed by the central AtDev Accounts workflow:
 
 `https://amazing-mail.cristopheriguaran-7.workers.dev`
 
-## AtDev Accounts
+D1 database: `amazing-mail-db`.
 
-Set `OIDC_CLIENT_ID` to the public OAuth client registered in AtDev Accounts and retain the exact callback URI in `OIDC_REDIRECT_URI`. Register:
+## Public email is a separate milestone
 
-`https://amazing-mail.cristopheriguaran-7.workers.dev/`
+To deliver messages to arbitrary Internet email addresses, AtDev will eventually need a domain it controls, DNS MX records, SPF, DKIM, DMARC, and an external mail transport. Cloudflare's `workers.dev` hostname is hosting, not an email domain.
 
-Allow that exact origin in AtDev Accounts CORS. Scopes requested are `openid profile email`. Never put a client secret in browser code.
-
-Until OAuth client registration is completed, the login button reports that configuration is missing.
-
-## Mail transport limitations
-
-The Worker provides authenticated mailbox provisioning, inbox listing, message reading, and an outbound queue. **It does not yet send messages to external mail servers or receive public SMTP mail.** Cloudflare Workers handle HTTP requests; the traditional SMTP listener from the earlier prototype has been removed from the Worker runtime. A public email domain with MX records and a dedicated mail transport are still required before addresses can exchange mail with Gmail, Outlook, or other providers.
-
-The current `mail.atdev.local` mailbox suffix is an internal placeholder, not a publicly deliverable email domain. The outbound queue stores messages but does not deliver them. Do not advertise this as a production email provider yet.
+Until that infrastructure exists, the API rejects external recipients instead of pretending that messages were delivered. No SMTP listener or external delivery is claimed.
